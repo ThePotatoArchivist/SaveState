@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "archives.tater.savestate.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "RespawnAnchorBlockMixin",
+    "ServerPlayerEntityMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  },
+  "client": [
+    "DeathScreenMixin"
+  ]
+}
