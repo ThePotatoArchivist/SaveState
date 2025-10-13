@@ -55,7 +55,7 @@ public class SaveState implements ModInitializer {
 
 	public static void save(MinecraftServer server) {
 		server.saveAll(false, true, true);
-        var levelPath = server.getSavePath(WorldSavePath.ROOT);
+		var levelPath = server.getSavePath(WorldSavePath.ROOT);
 		var savePath = levelPath.resolve(SAVE_DIR);
 		try {
 			if (Files.isDirectory(savePath))
