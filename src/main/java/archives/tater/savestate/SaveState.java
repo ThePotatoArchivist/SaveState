@@ -8,6 +8,8 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.WorldSavePath;
+
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,8 +55,7 @@ public class SaveState implements ModInitializer {
 
 	public static void save(MinecraftServer server) {
 		server.saveAll(false, true, true);
-		var name = server.getSaveProperties().getLevelName();
-		var levelPath = MinecraftClient.getInstance().getLevelStorage().getSavesDirectory().resolve(name);
+		var levelPath = server.getSavePath(WorldSavePath.ROOT);
 		var savePath = levelPath.resolve(SAVE_DIR);
 		try {
 			if (Files.isDirectory(savePath))
@@ -77,12 +78,11 @@ public class SaveState implements ModInitializer {
 	}
 
 	public static void loadSave(MinecraftServer server) {
-		var name = server.getSaveProperties().getLevelName();
+        var levelPath = server.getSavePath(WorldSavePath.ROOT);
 		var client = MinecraftClient.getInstance();
 		client.world.disconnect();
 		client.disconnect(new MessageScreen(Text.literal("Loading save...")));
 
-		var levelPath = MinecraftClient.getInstance().getLevelStorage().getSavesDirectory().resolve(name);
 		var savePath = levelPath.resolve(SAVE_DIR);
 		try {
 			try (var stream = Files.newDirectoryStream(levelPath)) {
@@ -100,7 +100,7 @@ public class SaveState implements ModInitializer {
 			LOGGER.error("Error loading save: ", e);
 		}
 
-		client.createIntegratedServerLoader().start(name, () -> client.setScreen(new TitleScreen()));
+		client.createIntegratedServerLoader().start(levelPath.normalize().getFileName().toString(), () -> client.setScreen(new TitleScreen()));
 	}
 
 	@Override
@@ -112,7 +112,7 @@ public class SaveState implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			var client = MinecraftClient.getInstance();
 			if (!client.isIntegratedServerRunning()) return;
-			if (Files.exists(client.getLevelStorage().getSavesDirectory().resolve(server.getSaveProperties().getLevelName()).resolve(SAVE_DIR).resolve("level.dat"))) return;
+			if (Files.exists(server.getSavePath(WorldSavePath.ROOT).resolve(SAVE_DIR).resolve("level.dat"))) return;
 
 			save(server);
 		});
