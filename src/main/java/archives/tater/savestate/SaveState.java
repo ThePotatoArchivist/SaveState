@@ -2,14 +2,12 @@ package archives.tater.savestate;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.WorldSavePath;
-
+import net.minecraft.world.level.storage.LevelResource;
 import org.apache.commons.io.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +27,7 @@ public class SaveState implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	public static Identifier id(String path) {
-		return Identifier.of(MOD_ID, path);
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
 	}
 
 	public static final String SAVE_DIR = MOD_ID + "_save";
@@ -54,8 +52,8 @@ public class SaveState implements ModInitializer {
 	}
 
 	public static void save(MinecraftServer server) {
-		server.saveAll(false, true, true);
-		var levelPath = server.getSavePath(WorldSavePath.ROOT);
+		server.saveEverything(false, true, true);
+		var levelPath = server.getWorldPath(LevelResource.ROOT);
 		var savePath = levelPath.resolve(SAVE_DIR);
 		try {
 			if (Files.isDirectory(savePath))
@@ -78,9 +76,9 @@ public class SaveState implements ModInitializer {
 	}
 
 	public static void loadSave(MinecraftServer server) {
-        var levelPath = server.getSavePath(WorldSavePath.ROOT);
-		var client = MinecraftClient.getInstance();
-        client.disconnect(Text.literal("Loading save..."));
+        var levelPath = server.getWorldPath(LevelResource.ROOT);
+		var client = Minecraft.getInstance();
+        client.disconnectFromWorld(Component.literal("Loading save..."));
 
 		var savePath = levelPath.resolve(SAVE_DIR);
 		try {
@@ -99,7 +97,7 @@ public class SaveState implements ModInitializer {
 			LOGGER.error("Error loading save: ", e);
 		}
 
-		client.createIntegratedServerLoader().start(levelPath.normalize().getFileName().toString(), () -> client.setScreen(new TitleScreen()));
+		client.createWorldOpenFlows().openWorld(levelPath.normalize().getFileName().toString(), () -> client.setScreen(new TitleScreen()));
 	}
 
 	@Override
@@ -109,9 +107,9 @@ public class SaveState implements ModInitializer {
 		// Proceed with mild caution.
 
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-			var client = MinecraftClient.getInstance();
-			if (!client.isIntegratedServerRunning()) return;
-			if (Files.exists(server.getSavePath(WorldSavePath.ROOT).resolve(SAVE_DIR).resolve("level.dat"))) return;
+			var client = Minecraft.getInstance();
+			if (!client.hasSingleplayerServer()) return;
+			if (Files.exists(server.getWorldPath(LevelResource.ROOT).resolve(SAVE_DIR).resolve("level.dat"))) return;
 
 			save(server);
 		});

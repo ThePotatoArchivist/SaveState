@@ -8,20 +8,22 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
 
 @Mixin(DeathScreen.class)
 public class DeathScreenMixin {
     @Inject(
-            method = "method_19809",
-            at = @At("HEAD"),
+            method = {
+                    "lambda$init$0",
+                    "lambda$handleExitToTitleScreen$0"
+            },
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;respawn()V"),
             cancellable = true
     )
-    private void loadSave(ButtonWidget button, CallbackInfo ci) {
-        if (!MinecraftClient.getInstance().isIntegratedServerRunning()) return;
-        var server = MinecraftClient.getInstance().getServer();
+    private void loadSave(CallbackInfo ci) {
+        if (!Minecraft.getInstance().hasSingleplayerServer()) return;
+        var server = Minecraft.getInstance().getSingleplayerServer();
         if (server == null) return;
         SaveState.loadSave(server);
         ci.cancel();
